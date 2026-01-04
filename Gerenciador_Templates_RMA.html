@@ -1,0 +1,987 @@
+    <!DOCTYPE html>
+    <html lang="pt-br">
+    <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Gerenciador de Templates - WM</title>
+    <link rel="icon" type="image/x-icon" href="data:image/x-icon;base64,AAABAAEAEBAQAAEABAAoAQAAFgAAACgAAAAQAAAAIAAAAAEABAAAAAAAgAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAA/4QAACL/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEgERERERAhIgEREREREQARARAAAAARACIBEAIgABEAEQEQARAAEQAiARABEAARABEBEAEREREAIgEQAREREQARARAAAAAAACIBEAAAAAAAEQEQAAACIAAiARAAAAEQABEBERERERAAIQARERERAAASAAAAAAAAACEhISEhISEhIgCAAAQAYAAE/mAABM5gAATOYAAEzmAABMBgAATAYAAE/+AABP/gAAT84AAE/OAABADgAAYB4AAH/+AAAAAAAA">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+    :root {
+  --primary: #0f62fe;
+  --success: #16a34a;
+  --danger: #dc2626;
+  --bg: #f9fafb;
+  --text: #1f2937;
+  --card-bg: #fff;
+  --card-hover: #f3f4f6;
+  --popup-bg: #fff;
+}
+[data-theme="dark"] {
+  --bg: #111827;
+  --text: #024597;
+  --card-bg: #1f2937;
+  --card-hover: #374151;
+  --popup-bg: #1f2937;
+}
+
+/* Reset básico */
+* { box-sizing: border-box; cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="%230f62fe"/></svg>') 12 12, auto; }
+body { font-family: 'Inter', Arial, sans-serif; margin: 0; padding: 20px; background: var(--bg); color: var(--text); }
+h1 { color: var(--primary); margin-bottom: 20px; }
+.container { max-width: 1200px; margin: 0 auto; }
+
+/* Tabs */
+.tabs { display: flex; flex-wrap: wrap; margin-bottom: 20px; border-bottom: 2px solid #e5e7eb; }
+.tab { padding: 10px 18px; cursor: pointer; font-weight: 600; color: #374151; border-radius: 8px 8px 0 0; margin-right: 5px; transition: all 0.2s; }
+.tab:hover { background: #e5e7eb; }
+.tab.active { background: var(--card-bg); color: var(--primary); border: 1px solid #e5e7eb; border-bottom: none; }
+
+/* Cards */
+.card { background: var(--card-bg); border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.05); padding: 18px; margin-bottom: 15px; transition: transform 0.15s, box-shadow 0.15s; }
+.card:hover { transform: scale(1.02); box-shadow: 0 8px 20px rgba(0,0,0,0.12); background: var(--card-hover); }
+.card h2 { display: flex; justify-content: space-between; align-items: center; font-size: 17px; margin-top: 0; }
+.card pre { white-space: pre-wrap; font-family: inherit; background: #f3f4f6; padding: 10px; border-radius: 6px; overflow-x:auto; }
+
+/* Inputs e forms */
+form { background: var(--card-bg); border-radius: 10px; padding: 15px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); margin-bottom:20px; }
+input, textarea { width: 100%; padding: 8px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 6px; font-family: inherit; }
+.loading { background: var(--card-bg); border-radius: 10px; padding: 20px; text-align: center; font-weight: 600; }
+
+/* Top bar */
+#topBar { display: flex; justify-content: space-between; align-items: center; margin-bottom:20px; flex-wrap:wrap; }
+#clock { font-weight: 700; font-size:18px; color: var(--primary); background: var(--card-bg); padding: 8px 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+
+/* Alarm popup */
+#alarmPopup { position: fixed; bottom:18px; right:18px; background: var(--popup-bg); color: var(--text); padding:8px 10px; border-radius:8px; box-shadow:0 2px 6px rgba(0,0,0,0.25); display:none; z-index:999; animation: blink 1.2s infinite; font-size: 12px; max-width: 280px; }
+@keyframes blink { 0%, 100% { opacity:1; } 50% { opacity:0.5; } }
+
+/* Pop-up de próximos alarmes */
+#upcomingPopup { position: fixed; top: 96px; right: 16px; width: 200px; background: var(--popup-bg); color: var(--text); padding: 8px 10px; border-radius: 8px; box-shadow: 0 2px 8px rgba(10, 94, 113, 0.15); z-index: 950; font-size: 11px; }
+#upcomingPopup h4 { margin: 0 0 6px 0; font-size: 12px; }
+#upcomingPopup ul { list-style: none; margin: 0; padding: 0; max-height: 30vh; overflow: auto; }
+#upcomingPopup li { display: flex; justify-content: space-between; align-items: center; background: #f8faff; border-radius: 6px; padding: 4px 6px; margin-bottom: 4px; }
+#upcomingPopup .ua-time { font-weight: 900; color: var(--primary); }
+#upcomingPopup .ua-title { flex: 1; margin-left: 6px; font-size: 11px; color: #467cd2; }
+
+/* ===== BOTÕES MODERNOS ===== */
+button, .dark-light-btn, .alarm-btn, .copy-btn, .edit-btn, .delete-btn, .save-btn {
+  cursor: pointer;
+  font-weight: 600;
+  font-family: 'Inter', sans-serif;
+  border: none;
+  outline: none;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 12px;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.3s ease;
+  color: #fff;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+}
+
+/* Dark/Light Button */
+.dark-light-btn {
+  background: linear-gradient(135deg, rgba(255,255,255,0.1), rgba(255,255,255,0.2));
+  border: 2px solid rgba(255,255,255,0.3);
+  backdrop-filter: blur(8px);
+  color: var(--primary);
+}
+.dark-light-btn:hover {
+  background: rgba(255,255,255,0.25);
+  box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+  transform: translateY(-2px);
+}
+.dark-light-btn:active {
+  transform: translateY(1px);
+  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+}
+
+/* Alarm button */
+.alarm-btn {
+  background: linear-gradient(135deg, #0f62fe, #183dad);
+}
+.alarm-btn::after {
+  content: '';
+  position: absolute;
+  top: -50%; left: -50%;
+  width: 200%; height: 200%;
+  background: rgba(255,255,255,0.15);
+  transform: rotate(45deg) scale(0);
+  transition: transform 0.5s ease;
+}
+.alarm-btn:hover::after { transform: rotate(45deg) scale(1); }
+.alarm-btn:hover { box-shadow: 0 12px 25px rgba(8,69,200,0.4); transform: translateY(-3px); }
+.alarm-btn:active { transform: translateY(1px); box-shadow: 0 6px 15px rgba(11,19,247,0.3); }
+
+/* Action Buttons */
+.copy-btn { background: #16a34a; }
+.copy-btn:hover { background: #059669; transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,0.15);}
+.edit-btn { background: #0f62fe; }
+.edit-btn:hover { background: #084ecf; transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,0.15);}
+.delete-btn { background: #dc2626; }
+.delete-btn:hover { background: #b91c1c; transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,0.15);}
+.save-btn { background: #0f62fe; }
+.save-btn:hover { background: #084ecf; transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,0.15);}
+
+/* Modal */
+.modal { position: fixed; z-index: 1000; left:0; top:0; width:100%; height:100%; background-color: rgba(0,0,0,0.5); }
+.modal-content { background-color: var(--card-bg); margin:5% auto; padding:0; border-radius:12px; width:90%; max-width:500px; box-shadow: 0 4px 20px rgba(0,0,0,0.3); }
+.modal-header { display:flex; justify-content:space-between; align-items:center; padding:20px; border-bottom:1px solid #e5e7eb; }
+.modal-header h3 { margin:0; color: var(--text); }
+.close { color:#aaa; font-size:28px; font-weight:bold; cursor:pointer; }
+.close:hover { color: var(--danger); }
+.modal-body { padding:20px; }
+.modal-body label { display:block; margin-bottom:5px; font-weight:600; color: var(--text);}
+.modal-body input[type="time"], .modal-body input[type="text"] { width:100%; padding:10px; margin-bottom:15px; border:1px solid #ccc; border-radius:6px; font-family: inherit; }
+.days-container { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:20px; }
+.days-container label { display:flex; align-items:center; margin-bottom:0; font-weight:normal; cursor:pointer; }
+.days-container input[type="checkbox"] { margin-right:5px; }
+.modal-actions { display:flex; gap:10px; justify-content:flex-end; }
+.cancel-btn { background: #6b7280; color: white; padding:10px 20px; border-radius:6px; cursor:pointer; font-weight:600; }
+.cancel-btn:hover { background:#4b5563; transform: translateY(-1px); box-shadow:0 6px 15px rgba(0,0,0,0.1); }
+#clock {
+    font-family: 'Orbitron', sans-serif; /* Estilo digital */
+    font-weight: 700;
+    font-size: 20px; /* menor que antes */
+    color: #0f62fe; /* Azul primário */
+    background: linear-gradient(135deg, #e6f0ff, #d0e0ff); /* Fundo discreto, mas destacado */
+    padding: 6px 12px; /* menos padding */
+    border-radius: 8px;
+    border: 1px solid rgba(15, 98, 254, 0.3);
+    box-shadow: 0 2px 6px rgba(15, 98, 254, 0.2), inset 0 0 4px rgba(15, 98, 254, 0.05);
+    text-align: center;
+    min-width: 120px;
+    letter-spacing: 1.5px;
+    transition: all 0.25s ease;
+}
+
+#clock:hover {
+    box-shadow: 0 4px 10px rgba(15, 98, 254, 0.25), inset 0 0 6px rgba(15, 98, 254, 0.08);
+    transform: scale(1.02);
+}
+
+
+#clock:hover {
+    box-shadow: 0 6px 16px rgba(15, 98, 254, 0.35), inset 0 0 10px rgba(15, 98, 254, 0.2);
+    transform: scale(1.03);
+}
+
+
+
+    </style>
+    </head>
+    <body data-theme="light">
+    <div class="container">
+
+    <div id="topBar">
+      <div>
+        <button class="dark-light-btn" onclick="toggleTheme()">🌓 Dark/Light</button>
+        <a class="alarm-btn" href="https://geradorlaudos-will.netlify.app/" target="_blank" rel="noopener noreferrer">📄 Gerenciador de Laudos</a>
+        <button class="alarm-btn" onclick="openAlarmModal()">⏰ Alarmes</button>
+      </div>
+      <div id="clock"></div>
+    </div>
+
+    <div id="alarmPopup">
+      <span id="alarmMessage"></span>
+      <button type="button" onclick="dismissAlarm()" title="Fechar">✕</button>
+    </div>
+
+    <!-- Modal para configuração de alarmes -->
+    <div id="alarmModal" class="modal" style="display: none;">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>⏰ Configurar Alarme</h3>
+          <span class="close" onclick="closeAlarmModal()">&times;</span>
+        </div>
+        <div class="modal-body">
+          <form id="alarmForm">
+            <label for="alarmTime">Horário:</label>
+            <input type="time" id="alarmTime" required>
+            
+            <label for="alarmMessage">Mensagem:</label>
+            <input type="text" id="alarmMessage" placeholder="Digite a mensagem do alarme" required>
+            
+            <label>Dias da semana:</label>
+            <div class="days-container">
+              <label><input type="checkbox" value="0"> Dom</label>
+              <label><input type="checkbox" value="1"> Seg</label>
+              <label><input type="checkbox" value="2"> Ter</label>
+              <label><input type="checkbox" value="3"> Qua</label>
+              <label><input type="checkbox" value="4"> Qui</label>
+              <label><input type="checkbox" value="5"> Sex</label>
+              <label><input type="checkbox" value="6"> Sáb</label>
+            </div>
+            
+            <div class="modal-actions">
+              <button type="button" onclick="closeAlarmModal()" class="cancel-btn">Cancelar</button>
+              <button type="submit" class="save-btn">Salvar Alarme</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Removido botão flutuante e painel de alarmes -->
+
+    <h1>📘 Gerenciador de Templates - WM</h1>
+
+    <div id="loadingMessage" class="loading">Carregando templates...</div>
+
+    <div id="mainContent" style="display:none;">
+
+      <div class="tabs">
+        <div class="tab active" onclick="openTab('rma')">📋 Atendimento (RMA)</div>
+        <div class="tab" onclick="openTab('seteDias')">📦 7 Dias</div>
+        <div class="tab" onclick="openTab('tutorials')">📚 Tutoriais</div>
+      </div>
+
+      <div id="rma" class="tab-content active"></div>
+      <div id="seteDias" class="tab-content"></div>
+      <div id="tutorials" class="tab-content"></div>
+
+      <div id="upcomingPopup">
+        <h4>⏰ Próximos alarmes</h4>
+        <ul id="upcomingAlarmsList"></ul>
+      </div>
+
+      <form id="templateForm">
+        <h3 id="formTitle">➕ Adicionar Novo Template</h3>
+        <input type="hidden" id="editIndex">
+        <input type="hidden" id="currentTab">
+        <input type="text" id="title" placeholder="Título do template" required>
+        <textarea id="content" rows="6" placeholder="Conteúdo do template"></textarea>
+        <input type="file" id="pdfInput" style="display:none" accept="application/pdf">
+        <button type="submit" class="save-btn">Salvar</button>
+      </form>
+
+      <!-- Formulário específico para tutoriais -->
+      <form id="tutorialForm" style="display:none;">
+        <h3>📚 Adicionar Novo Tutorial</h3>
+        <input type="hidden" id="tutorialEditIndex">
+        <input type="text" id="tutorialTitle" placeholder="Título do tutorial" required>
+        <input type="file" id="tutorialPdfInput" accept="application/pdf" required>
+        <button type="submit" class="save-btn">Salvar Tutorial</button>
+      </form>
+
+      <div class="actions">
+        <button onclick="baixarTemplates()" class="save-btn">💾 Exportar Templates</button>
+        <input type="file" id="importFile" style="display:none" onchange="importarTemplates(event)">
+        <button onclick="document.getElementById('importFile').click()" class="edit-btn">📂 Importar Templates</button>
+        <button onclick="limparTemplates()" class="delete-btn">🧹 Limpar Templates</button>
+        <button onclick="limparTutoriais()" class="delete-btn">🧹 Limpar Tutoriais</button>
+      </div>
+
+    </div>
+    </div>
+    <footer style="text-align:center; padding:10px; font-size:14px; color:#666;">
+  Feito por 
+  <a href="https://willspacce.github.io/" target="_blank" style="color:#0f62fe; text-decoration:none;">
+    Willyan Martins
+  </a>
+</footer>
+
+
+    <audio id="alarmSound" src="data:audio/mp3;base64,//uQxAAAAAAAAAAAAAAAAAAAA..." preload="auto"></audio>
+
+    <script>
+    let templates = { rma:[], seteDias:[], tutorials:[] };
+    let alarms = [];
+    let currentEditingAlarm = null;
+    let audioUnlocked = false;
+
+    function toggleTheme(){
+      const body = document.body;
+      body.dataset.theme = body.dataset.theme === "light" ? "dark":"light";
+    }
+
+    function updateClock(){
+      const now = new Date();
+      const clock = document.getElementById("clock");
+      clock.textContent = now.toLocaleTimeString();
+    }
+    setInterval(updateClock,1000);
+
+    // Desbloqueia o áudio na primeira interação do usuário
+    function unlockAudioOnce(){
+      if (audioUnlocked) return;
+      const audio = document.getElementById("alarmSound");
+      if (!audio) return;
+      const previousVolume = audio.volume;
+      audio.volume = 0.01;
+      audio.play().then(()=>{
+        audio.pause();
+        audio.currentTime = 0;
+        audio.volume = previousVolume;
+        audioUnlocked = true;
+      }).catch(()=>{
+        // Ignora erros aqui; tentaremos tocar novamente quando necessário
+      });
+    }
+    document.addEventListener('click', unlockAudioOnce, { once: true });
+    document.addEventListener('keydown', unlockAudioOnce, { once: true });
+    document.addEventListener('touchstart', unlockAudioOnce, { once: true });
+
+    function showAlarmPopup(message){
+      const popup = document.getElementById("alarmPopup");
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2,'0');
+      const mm = String(now.getMinutes()).padStart(2,'0');
+      const week = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+      const dayName = week[now.getDay()];
+      const safeMessage = (message ?? '').toString().trim();
+      const text = safeMessage ? `${hh}:${mm} ${dayName} — ${safeMessage}` : `${hh}:${mm} ${dayName}`;
+      document.getElementById("alarmMessage").textContent = text;
+      popup.style.display="block";
+      const audio = document.getElementById("alarmSound");
+      if (!audio) return;
+      // Tocar em loop por até 60 segundos ou até dismiss
+      let stopAt = Date.now() + 60000;
+      audio.loop = true;
+      const tryPlay = ()=>{
+        if (Date.now() >= stopAt) { audio.loop = false; audio.pause(); audio.currentTime = 0; return; }
+        audio.play().catch(()=>{
+        // Fallback com Web Audio API caso autoplay seja bloqueado
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          const ctx = new AudioCtx();
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type = 'sine';
+          o.frequency.value = 880; // A5
+          g.gain.setValueAtTime(0.001, ctx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.2, ctx.currentTime + 0.05);
+          g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.0);
+          o.connect(g).connect(ctx.destination);
+          o.start();
+          o.stop(ctx.currentTime + 1.0);
+        } catch (e) {
+          // Como último recurso, exibir alerta
+          console.log('Falha ao reproduzir áudio do alarme:', e);
+        }
+        });
+      };
+      tryPlay();
+    }
+
+    function dismissAlarm(){
+      const popup = document.getElementById("alarmPopup");
+      popup.style.display="none";
+      document.getElementById("alarmSound").pause();
+      document.getElementById("alarmSound").currentTime=0;
+      document.getElementById("alarmSound").loop = false;
+    }
+
+    // Funções do modal de alarmes
+    function openAlarmModal() {
+      document.getElementById('alarmModal').style.display = 'block';
+      document.getElementById('alarmForm').reset();
+      currentEditingAlarm = null;
+    }
+
+    function closeAlarmModal() {
+      document.getElementById('alarmModal').style.display = 'none';
+      currentEditingAlarm = null;
+    }
+
+    function toggleAlarmPanel() {
+      const panel = document.getElementById('alarmPanel');
+      panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+      if (panel.style.display === 'block') {
+        renderAlarmsList();
+      }
+    }
+
+    function checkAlarms(){
+      const now = new Date();
+      const currentTime = now.toTimeString().slice(0,5);
+      const currentDay = now.getDay();
+      
+      alarms.forEach(alarm => {
+        if (alarm.time === currentTime && alarm.days.includes(currentDay) && !alarm.triggered) {
+          showAlarmPopup(alarm.message);
+          alarm.triggered = true;
+          saveToLocalStorage();
+        }
+      });
+    }
+    setInterval(checkAlarms, 60000);
+
+    function getUpcomingAlarms(limit = 10) {
+      const now = new Date();
+      const nowDay = now.getDay();
+      const nowMinutes = now.getHours() * 60 + now.getMinutes();
+      const upcoming = [];
+      for (let offset = 0; offset < 7; offset++) {
+        const day = (nowDay + offset) % 7;
+        alarms.forEach(alarm => {
+          if (!alarm.days.includes(day)) return;
+          const [hh, mm] = alarm.time.split(":").map(n => parseInt(n, 10));
+          const minutes = hh * 60 + mm + offset * 1440;
+          if (minutes > nowMinutes || offset > 0) {
+            upcoming.push({ dayOffset: offset, day, minutesTotal: minutes, time: alarm.time, message: alarm.message });
+          }
+        });
+      }
+      upcoming.sort((a,b)=> a.minutesTotal - b.minutesTotal);
+      return upcoming.slice(0, limit);
+    }
+
+    function renderUpcomingAlarms() {
+      const ul = document.getElementById('upcomingAlarmsList');
+      if (!ul) return;
+      ul.innerHTML = '';
+      const daysNames = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+      const items = getUpcomingAlarms(1); // apenas o próximo
+      if (items.length === 0) {
+        ul.innerHTML = '<li style="justify-content:center;color:#6b7280">Sem alarmes</li>';
+        return;
+      }
+      items.forEach(item => {
+        const li = document.createElement('li');
+        const label = item.dayOffset === 0 ? 'Hoje' : (item.dayOffset === 1 ? 'Amanhã' : daysNames[item.day]);
+        // Mostrar apenas hora e dia; mensagem só no disparo
+        li.innerHTML = `<span class=\"ua-time\">${item.time}</span><span class=\"ua-title\">${label}</span>`;
+        ul.appendChild(li);
+      });
+    }
+
+    // Atualizar popup de próximos alarmes (inicial e a cada minuto)
+    renderUpcomingAlarms();
+    setInterval(renderUpcomingAlarms, 60000);
+
+    function renderAlarmsList(){
+      const ul = document.getElementById("alarmsList");
+      if (!ul) return;
+      ul.innerHTML = "";
+      
+      if (alarms.length === 0) {
+        ul.innerHTML = '<li style="text-align: center; color: #6b7280;">Nenhum alarme configurado</li>';
+        updateAlarmCount();
+        return;
+      }
+      
+      alarms.forEach((alarm, i) => {
+        const li = document.createElement("li");
+        const daysNames = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+        const selectedDays = alarm.days.map(day => daysNames[day]).join(', ');
+        
+        li.innerHTML = `
+          <div class="alarm-info">
+            <div class="alarm-time">${alarm.time}</div>
+            <div class="alarm-days">${selectedDays}</div>
+            <div style="font-size: 12px; margin-top: 2px;">${alarm.message}</div>
+          </div>
+          <button class="delete-alarm" onclick="deleteAlarm(${i})">🗑️</button>
+        `;
+        ul.appendChild(li);
+      });
+      
+      updateAlarmCount();
+    }
+
+    function updateAlarmCount() {
+      const count = alarms.length;
+      const countElement = document.getElementById('alarmCount');
+      if (!countElement) return;
+      if (count > 0) {
+        countElement.textContent = count;
+        countElement.style.display = 'flex';
+      } else {
+        countElement.style.display = 'none';
+      }
+    }
+
+    function deleteAlarm(index) {
+      if (confirm('Tem certeza que deseja excluir este alarme?')) {
+        alarms.splice(index, 1);
+        saveToLocalStorage();
+        renderAlarmsList();
+      }
+    }
+
+    async function carregarTemplatesAutomatico() {
+      // Primeiro, tentar carregar do localStorage
+      if(localStorage.getItem("templatesData")) {
+        try {
+          const stored = JSON.parse(localStorage.getItem("templatesData"));
+          // Normalizar chave "7dias" -> "seteDias"
+          templates = {
+            rma: stored.rma || [],
+            seteDias: stored.seteDias || stored["7dias"] || [],
+            tutorials: stored.tutorials || []
+          };
+          console.log('Templates carregados do localStorage:', templates);
+        } catch (error) {
+          console.log('Erro ao carregar do localStorage:', error);
+        }
+      }
+      
+      // Se modo custom estiver ativo, não recarregar do arquivo JSON
+      const isCustom = localStorage.getItem('templatesCustom') === 'true';
+      if (!isCustom) {
+        // Depois, tentar carregar do arquivo JSON
+        try {
+        console.log('Tentando carregar templates.json...');
+        const response = await fetch('./templates.json');
+        console.log('Response status:', response.status);
+        
+        if (response.ok) {
+          const data = await response.json();
+          console.log('Templates carregados do JSON:', data);
+          // Normalizar estrutura, aceitando tanto "seteDias" quanto "7dias"
+          const normalized = {
+            rma: Array.isArray(data.rma) ? data.rma : [],
+            seteDias: Array.isArray(data.seteDias) ? data.seteDias : (Array.isArray(data["7dias"]) ? data["7dias"] : []),
+            tutorials: Array.isArray(data.tutorials) ? data.tutorials : []
+          };
+          templates = normalized;
+          // Salvar no localStorage para próxima vez
+          saveToLocalStorage();
+        } else {
+          console.log('Arquivo JSON não encontrado ou erro HTTP:', response.status);
+        }
+        } catch (error) {
+          console.log('Erro ao carregar JSON:', error);
+          console.log('Usando dados do localStorage ou estrutura padrão');
+        }
+      }
+      
+      // Garantir que temos pelo menos a estrutura básica
+      if (!templates.rma) templates.rma = [];
+      if (!templates.seteDias) templates.seteDias = [];
+      if (!templates.tutorials) templates.tutorials = [];
+      
+      console.log('Templates finais:', templates);
+      renderAll();
+      document.getElementById('loadingMessage').style.display='none';
+      document.getElementById('mainContent').style.display='block';
+      document.getElementById("currentTab").value="rma";
+    }
+
+    function saveToLocalStorage(){
+      localStorage.setItem("templatesData",JSON.stringify(templates));
+      localStorage.setItem("alarmsData",JSON.stringify(alarms));
+    }
+
+    function openTab(tab){
+      document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+      document.querySelectorAll(".tab-content").forEach(tc=>tc.classList.remove("active"));
+      document.querySelector(`.tab[onclick="openTab('${tab}')"]`).classList.add("active");
+      document.getElementById(tab).classList.add("active");
+      document.getElementById("currentTab").value=tab;
+      
+      // Mostrar formulário correto baseado na aba
+      if(tab === 'tutorials') {
+        document.getElementById("templateForm").style.display = "none";
+        document.getElementById("tutorialForm").style.display = "block";
+      } else {
+        document.getElementById("templateForm").style.display = "block";
+        document.getElementById("tutorialForm").style.display = "none";
+      }
+      
+      renderAll();
+      if(tab !== 'tutorials') {
+        renderTemplates(tab);
+      }
+    }
+
+    function renderAll(tab){
+      renderTemplates("rma");
+      renderTemplates("seteDias");
+      renderTutorials();
+    }
+
+    function renderTemplates(tab){
+      if(!templates[tab]) return;
+      const container=document.getElementById(tab);
+      container.innerHTML="";
+      templates[tab].forEach((tpl,index)=>{
+        const card=document.createElement("div");
+        card.className="card";
+        card.innerHTML=`
+          <h2>📌 ${tpl.title}
+            <span>
+              <button class="copy-btn" onclick="copiarTexto('${tab}',${index},this)">Copiar</button>
+              <button class="edit-btn" onclick="editarTemplate('${tab}',${index})">Editar</button>
+              <button class="delete-btn" onclick="excluirTemplate('${tab}',${index})">Excluir</button>
+            </span>
+          </h2>
+          <pre>${tpl.content || ''}</pre>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function copiarTexto(tab,index,btn){
+      const texto=templates[tab][index].content;
+      navigator.clipboard.writeText(texto).then(()=>{
+        btn.textContent="Copiado ✅";
+        btn.style.background="#16a34a";
+        setTimeout(()=>{btn.textContent="Copiar";btn.style.background="";},1500);
+      });
+    }
+
+    function editarTemplate(tab,index){
+      document.getElementById("formTitle").innerText="✏️ Editar Template";
+      document.getElementById("editIndex").value=index;
+      document.getElementById("currentTab").value=tab;
+      document.getElementById("title").value=templates[tab][index].title;
+      document.getElementById("content").value=templates[tab][index].content||"";
+      if(tab==="tutorials") document.getElementById("pdfInput").value="";
+      window.scrollTo({top:document.getElementById("templateForm").offsetTop, behavior:"smooth"});
+    }
+
+    function excluirTemplate(tab,index){
+      if(confirm("Tem certeza que deseja excluir este template?")){
+        templates[tab].splice(index,1);
+        saveToLocalStorage();
+        renderAll();
+      }
+    }
+
+    document.getElementById("templateForm").addEventListener("submit",function(e){
+      e.preventDefault();
+      const tab=document.getElementById("currentTab").value || "rma";
+      const title=document.getElementById("title").value.trim();
+      const content=document.getElementById("content").value.trim();
+      const editIndex=document.getElementById("editIndex").value;
+      
+      if(editIndex) templates[tab][editIndex]={title,content};
+      else templates[tab].push({title,content});
+      saveToLocalStorage();
+      renderTemplates(tab);
+      resetForm();
+    });
+
+    // Event listener para o formulário de tutoriais
+    document.getElementById("tutorialForm").addEventListener("submit",function(e){
+      e.preventDefault();
+      const title=document.getElementById("tutorialTitle").value.trim();
+      const file = document.getElementById("tutorialPdfInput").files[0];
+      const editIndex=document.getElementById("tutorialEditIndex").value;
+      
+      if(file){
+        const reader = new FileReader();
+        reader.onload=function(ev){
+          const base64 = ev.target.result;
+          const obj={title, pdf:base64};
+          if(editIndex) templates.tutorials[editIndex]=obj;
+          else templates.tutorials.push(obj);
+          saveToLocalStorage();
+          renderTutorials();
+          resetTutorialForm();
+        };
+        reader.readAsDataURL(file);
+      } else {
+        alert("Selecione um PDF para o tutorial");
+      }
+    });
+
+    function resetForm(){
+      document.getElementById("templateForm").reset();
+      document.getElementById("formTitle").innerText="➕ Adicionar Novo Template";
+      document.getElementById("editIndex").value="";
+    }
+
+    function resetTutorialForm(){
+      document.getElementById("tutorialForm").reset();
+      document.getElementById("tutorialEditIndex").value="";
+    }
+
+    function editarTutorial(index){
+      const tutorial = templates.tutorials[index];
+      document.getElementById("tutorialTitle").value = tutorial.title;
+      document.getElementById("tutorialEditIndex").value = index;
+      window.scrollTo({top:document.getElementById("tutorialForm").offsetTop, behavior:"smooth"});
+    }
+
+    function renderTutorials(){
+      const container=document.getElementById("tutorials");
+      container.innerHTML="";
+      templates.tutorials.forEach((tpl,index)=>{
+        const card=document.createElement("div");
+        card.className="card";
+        card.innerHTML=`
+          <h2>📌 ${tpl.title}
+            <span>
+              <button class="edit-btn" onclick="editarTutorial(${index})">Editar</button>
+              <button class="delete-btn" onclick="excluirTemplate('tutorials',${index})">Excluir</button>
+            </span>
+          </h2>
+          <div style="margin-top: 10px;">
+            <button class="copy-btn" onclick="downloadTutorial(${index}, event)">📥 Baixar PDF</button>
+            <button class="edit-btn" onclick="openTutorialInBrowser(${index})">🌐 Abrir no Navegador</button>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function downloadTutorial(index,event){
+      event.preventDefault();
+      const base64 = templates.tutorials[index].pdf;
+      const byteString = atob(base64.split(',')[1]);
+      const mimeString = base64.split(',')[0].split(':')[1].split(';')[0];
+      const ab = new ArrayBuffer(byteString.length);
+      const ia = new Uint8Array(ab);
+      for(let i=0;i<byteString.length;i++) ia[i]=byteString.charCodeAt(i);
+      const blob = new Blob([ab],{type:mimeString});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href=url;
+      a.download=`${templates.tutorials[index].title}.pdf`;
+      a.click();
+      setTimeout(()=>URL.revokeObjectURL(url),10000);
+    }
+
+    function openTutorialInBrowser(index){
+      const base64 = templates.tutorials[index].pdf;
+      const byteString = atob(base64.split(',')[1]);
+      const mimeString = base64.split(',')[0].split(':')[1].split(';')[0];
+      const ab = new ArrayBuffer(byteString.length);
+      const ia = new Uint8Array(ab);
+      for(let i=0;i<byteString.length;i++) ia[i]=byteString.charCodeAt(i);
+      const blob = new Blob([ab],{type:mimeString});
+      const url = URL.createObjectURL(blob);
+      window.open(url,"_blank");
+      setTimeout(()=>URL.revokeObjectURL(url),10000);
+    }
+
+    function baixarTemplates(){
+      saveToLocalStorage();
+      const blob = new Blob([JSON.stringify(templates,null,2)], {type:"application/json"});
+      const url = URL.createObjectURL(blob);
+      const a=document.createElement("a");
+      a.href=url;
+      a.download="templates.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      alert("Templates exportados com sucesso!");
+    }
+
+    function importarTemplates(event){
+      const file = event.target.files[0];
+      if(file){
+        const reader = new FileReader();
+        reader.onload=function(e){
+          try{
+            let text = e.target.result;
+            // Remover BOM
+            if (text.charCodeAt(0) === 0xFEFF) {
+              text = text.slice(1);
+            }
+            // Remover comentários estilo // e /* */ e vírgulas finais comuns
+            text = text
+              .replace(/\/\*[\s\S]*?\*\//g, '')
+              .replace(/(^|\s)\/\/.*$/gm, '')
+              .replace(/,\s*([}\]])/g, '$1');
+            const imported = JSON.parse(text);
+            // Normalizar estrutura importada
+            templates = {
+              rma: imported.rma || [],
+              seteDias: imported.seteDias || imported["7dias"] || [],
+              tutorials: imported.tutorials || []
+            };
+            saveToLocalStorage();
+            localStorage.setItem('templatesCustom','true');
+            renderAll();
+            alert("Templates importados com sucesso!");
+          }catch(err){
+            console.error('Falha ao importar JSON:', err);
+            alert("Erro ao carregar arquivo. Verifique se é um JSON válido.\n\nDetalhes: " + (err && err.message ? err.message : err));
+          }
+        };
+        reader.readAsText(file);
+      }
+    }
+
+    function limparTemplates(){
+      if(!confirm("Tem certeza que deseja limpar todos os templates (RMA e 7 Dias)?")) return;
+      templates.rma = [];
+      templates.seteDias = [];
+      saveToLocalStorage();
+      localStorage.setItem('templatesCustom','true');
+      renderAll();
+      alert("Templates (RMA e 7 Dias) limpos.");
+    }
+
+    function limparTutoriais(){
+      if(!confirm("Tem certeza que deseja limpar todos os tutoriais?")) return;
+      templates.tutorials = [];
+      saveToLocalStorage();
+      localStorage.setItem('templatesCustom','true');
+      renderAll();
+      alert("Tutoriais limpos.");
+    }
+
+
+    // Event listener para o formulário de alarmes
+    document.getElementById("alarmForm").addEventListener("submit", function(e) {
+      e.preventDefault();
+      
+      const time = document.getElementById("alarmTime").value;
+      const message = document.getElementById("alarmMessage").value;
+      const daysCheckboxes = document.querySelectorAll('.days-container input[type="checkbox"]:checked');
+      
+      if (daysCheckboxes.length === 0) {
+        alert('Selecione pelo menos um dia da semana');
+        return;
+      }
+      
+      const days = Array.from(daysCheckboxes).map(cb => parseInt(cb.value));
+      
+      const newAlarm = {
+        time: time,
+        message: (message ?? '').toString().trim(),
+        days: days,
+        triggered: false
+      };
+      
+      if (currentEditingAlarm !== null) {
+        alarms[currentEditingAlarm] = newAlarm;
+      } else {
+        alarms.push(newAlarm);
+      }
+      
+      saveToLocalStorage();
+      renderUpcomingAlarms();
+      closeAlarmModal();
+    });
+
+    // Fechar modal ao clicar fora dele
+    window.onclick = function(event) {
+      const modal = document.getElementById('alarmModal');
+      if (event.target === modal) {
+        closeAlarmModal();
+      }
+    }
+
+    // Carregar dados do localStorage
+    if(localStorage.getItem("alarmsData")) alarms=JSON.parse(localStorage.getItem("alarmsData"));
+    carregarTemplatesAutomatico();
+    // Função para atualizar a interface das guias com botão editar
+    function atualizarAbasTemplates() {
+      const abas = document.querySelectorAll('.tab'); // suas guias devem ter classe .tab
+      abas.forEach(aba => {
+        const nome = aba.textContent.trim();
+        // Evita duplicar o botão
+        if (aba.querySelector('.editar-nome')) return;
+
+        // Se for aba tutorial, não mostra o botão
+        if (nome.toLowerCase() === 'tutorial') return;
+
+        // Cria ícone editar
+        const btnEditar = document.createElement('span');
+        btnEditar.innerHTML = '✏️';
+        btnEditar.title = 'Editar nome do template';
+        btnEditar.classList.add('editar-nome');
+        btnEditar.style.marginLeft = '6px';
+        btnEditar.style.cursor = 'pointer';
+        btnEditar.style.fontSize = '14px';
+
+        // Ação ao clicar
+        btnEditar.addEventListener('click', (e) => {
+          e.stopPropagation(); // evita trocar de aba ao clicar no ícone
+          const novoNome = prompt('Digite o novo nome da guia:', nome);
+          if (!novoNome || novoNome.trim() === '') return;
+
+          aba.childNodes[0].textContent = novoNome.trim();
+
+          // Atualiza no armazenamento (JSON/localStorage)
+          const templatesSalvos = JSON.parse(localStorage.getItem('templates') || '[]');
+          const template = templatesSalvos.find(t => t.titulo === nome);
+          if (template) {
+            template.titulo = novoNome.trim();
+            localStorage.setItem('templates', JSON.stringify(templatesSalvos));
+          }
+        });
+
+        aba.appendChild(btnEditar);
+      });
+    }
+
+    // Executa depois que as abas forem criadas (por exemplo, no final do window.onload)
+    window.addEventListener('load', () => {
+      atualizarAbasTemplates();
+    });
+function openTab(tabName) {
+  // Remove 'active' de todas as abas e conteúdos
+  document.querySelectorAll('.tab-content').forEach(tc => tc.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+
+  // Adiciona 'active' à aba e conteúdo clicados
+  document.getElementById(tabName).classList.add('active');
+  document.querySelector(`.tab[onclick="openTab('${tabName}')"]`).classList.add('active');
+}
+
+window.openTab = function(tabName) {
+  // normalizar nome
+  if (!tabName) tabName = 'rma';
+
+  // 1) Atualiza classes visuais das guias (botões)
+  document.querySelectorAll('.tab').forEach(tabEl => {
+    tabEl.classList.remove('active');
+  });
+  const clickedTabBtn = document.querySelector(`.tab[onclick="openTab('${tabName}')"]`) || document.querySelector(`.tab[data-tab="${tabName}"]`);
+  if (clickedTabBtn) clickedTabBtn.classList.add('active');
+
+  // 2) Força display none/block nos conteúdos (.tab-content)
+  const contents = document.querySelectorAll('.tab-content');
+  contents.forEach(c => {
+    // usa inline style para garantir visibilidade independente do CSS
+    c.style.display = 'none';
+    c.classList.remove('active');
+    // opcional: zera opacidade se quiser efeito
+    c.style.opacity = 0;
+  });
+
+  const target = document.getElementById(tabName);
+  if (target) {
+    target.style.display = 'block';
+    // pequena espera para permitir transições (se existirem)
+    setTimeout(() => { target.style.opacity = 1; }, 16);
+    target.classList.add('active');
+  }
+
+  // 3) Atualiza input hidden currentTab se existir
+  const currentTabInput = document.getElementById('currentTab');
+  if (currentTabInput) currentTabInput.value = tabName;
+
+  // 4) Alterna formulários (mantém seu comportamento atual)
+  if (tabName === 'tutorials') {
+    const templateForm = document.getElementById("templateForm");
+    const tutorialForm = document.getElementById("tutorialForm");
+    if (templateForm) templateForm.style.display = "none";
+    if (tutorialForm) tutorialForm.style.display = "block";
+  } else {
+    const templateForm = document.getElementById("templateForm");
+    const tutorialForm = document.getElementById("tutorialForm");
+    if (templateForm) templateForm.style.display = "block";
+    if (tutorialForm) tutorialForm.style.display = "none";
+  }
+
+  // 5) Renderiza o conteúdo apropriado (evita chamadas desnecessárias)
+  try {
+    if (tabName === 'tutorials') {
+      if (typeof renderTutorials === 'function') renderTutorials();
+    } else {
+      if (typeof renderTemplates === 'function') renderTemplates(tabName);
+    }
+  } catch (e) {
+    console.error('Erro ao renderizar aba:', e);
+  }
+};
+
+// Garante que ao carregar a página apareça a aba correta (fallback para 'rma')
+document.addEventListener('DOMContentLoaded', () => {
+  const initial = (document.getElementById('currentTab') && document.getElementById('currentTab').value) || 'rma';
+  // chama com pequeno delay caso templates ainda estejam sendo carregados
+  setTimeout(() => { window.openTab(initial); }, 50);
+});
+
+    </script>
+    </body>
+    </html>
